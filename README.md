@@ -19,4 +19,4 @@ GIT使用说明：https://download.100ask.org/tools/Software/git/how_to_use_git.
 * 20210919_C语言加强
 * 20210928_以面向对象思想编写单片机程序
 * 20211028_1天中度掌握FreeRTOS
-* 20211105\_深入理解FreeRTOS队列\_队列实战
+* 20211106\_深入理解FreeRTOS队列\_队列实战
