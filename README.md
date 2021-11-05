@@ -1,0 +1,22 @@
+# 百问网技术直播配套的资料
+
+## 1. 说明
+
+百问网持续进行各类技术直播，
+
+为了方便管理资料、下载资料，
+
+这些直播的配套资料，都放在GIT仓库里：
+
+GIT仓库：https://e.coding.net/weidongshan/livestream/doc_and_source_for_livestream.git
+
+GIT使用说明：https://download.100ask.org/tools/Software/git/how_to_use_git.html
+
+
+
+## 2. 直播记录
+
+* 20210919_C语言加强
+* 20210928_以面向对象思想编写单片机程序
+* 20211028_1天中度掌握FreeRTOS
+* 20211105\_深入理解FreeRTOS队列\_队列实战
