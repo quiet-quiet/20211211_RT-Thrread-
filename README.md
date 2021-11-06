@@ -20,3 +20,15 @@ GIT使用说明：https://download.100ask.org/tools/Software/git/how_to_use_git.
 * 20210928_以面向对象思想编写单片机程序
 * 20211028_1天中度掌握FreeRTOS
 * 20211106\_深入理解FreeRTOS队列\_队列实战
+
+
+
+## 3. 更新说明
+
+* 20211106：增加代码
+
+  ```shell
+  20211106_深入理解FreeRTOS队列_队列实战\源码\11_06_smarthome_merger_with_freertos
+  ```
+
+  
