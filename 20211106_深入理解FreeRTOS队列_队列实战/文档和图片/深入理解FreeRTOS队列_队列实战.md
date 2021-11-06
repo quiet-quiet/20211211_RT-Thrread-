@@ -21,3 +21,20 @@ GIT使用说明：https://download.100ask.org/tools/Software/git/how_to_use_git.
 ## 3. 预习源码
 
 ![image-20211105165149895](pic/queue/01_source.png)
+
+
+
+## 4. 使用队列来理解任务调度的机制
+
+
+
+## 5. 使用队列来理解队列的机制
+
+
+
+## 6. 队列的实际使用
+
+
+
+
+
