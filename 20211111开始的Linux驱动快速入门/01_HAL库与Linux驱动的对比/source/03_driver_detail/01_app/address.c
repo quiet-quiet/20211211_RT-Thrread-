@@ -5,6 +5,11 @@
 
 int a;
 
+/* ./address 123 
+ *  argv[0] = "./address"
+ *  argv[1] = "123"
+ */
+
 int main(int argc, char **argv)
 {
 	if (argc != 2)
