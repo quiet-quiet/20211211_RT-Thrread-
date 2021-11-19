@@ -32,3 +32,5 @@ GIT使用说明：https://download.100ask.org/tools/Software/git/how_to_use_git.
   ```
 
 * 20211110：增加`20211111开始的Linux驱动快速入门`
+
+* 20211119：增加Linux驱动入门直播: "05_分离的设计思想与总线设备驱动模型"

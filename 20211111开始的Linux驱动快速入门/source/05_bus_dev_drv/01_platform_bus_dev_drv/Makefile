@@ -1,3 +1,6 @@
+ARCH=x86
+CROSS_COMPILE=
+
 KVERSION = $(shell uname -r)
 KERN_DIR =  /lib/modules/$(KVERSION)/build 
 
@@ -9,4 +12,5 @@ clean:
 	rm -rf modules.order
 
 obj-m	+= hello_drv.o
+obj-m	+= hello_dev.o
 
