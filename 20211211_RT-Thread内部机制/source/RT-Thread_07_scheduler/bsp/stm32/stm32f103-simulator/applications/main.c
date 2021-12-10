@@ -10,23 +10,23 @@
 #include <rtdevice.h>
 #include <board.h>
 
-#define THREAD_PRIORITY         15  //ÉèÖÃÏß³ÌÓÅÏÈ¼¶
-#define THREAD_STACK_SIZE       512 //ÉèÖÃÏß³ÌÕ»´óĞ¡
-#define THREAD_TIMESLICE        15  //ÉèÖÃÏß³ÌÊ±¼äÆ¬´óĞ¡
+#define THREAD_PRIORITY         15  //è®¾ç½®çº¿ç¨‹ä¼˜å…ˆçº§
+#define THREAD_STACK_SIZE       512 //è®¾ç½®çº¿ç¨‹æ ˆå¤§å°
+#define THREAD_TIMESLICE        15  //è®¾ç½®çº¿ç¨‹æ—¶é—´ç‰‡å¤§å°
 
-static struct rt_thread *thread1;   //¶¨ÒåÏß³Ì1¾ä±úÖ¸Õë
-static struct rt_thread *thread2;   //¶¨ÒåÏß³Ì2¾ä±úÖ¸Õë
+static struct rt_thread *thread1;   //å®šä¹‰çº¿ç¨‹1å¥æŸ„æŒ‡é’ˆ
+static struct rt_thread *thread2;   //å®šä¹‰çº¿ç¨‹2å¥æŸ„æŒ‡é’ˆ
 
 
-/* Ïß³Ì1µÄÈë¿Úº¯Êı */
+/* çº¿ç¨‹1çš„å…¥å£å‡½æ•° */
 static void thread1_entry(void *parameter)
 {
 	const char *thread_name = parameter;
 	
-	/* Ïß³Ì1 */
+	/* çº¿ç¨‹1 */
 	while(1)
 	{
-		/* ´òÓ¡Ïß³ÌµÄĞÅÏ¢ */
+		/* æ‰“å°çº¿ç¨‹çš„ä¿¡æ¯ */
 		rt_kprintf(thread_name);
 		
 		rt_thread_mdelay(10);
@@ -34,15 +34,15 @@ static void thread1_entry(void *parameter)
 	}
 }
 
-/* Ïß³Ì2µÄÈë¿Úº¯Êı */
+/* çº¿ç¨‹2çš„å…¥å£å‡½æ•° */
 static void thread2_entry(void *parameter)
 {
 	const char *thread_name = parameter;
 	
-	/* Ïß³Ì1 */
+	/* çº¿ç¨‹1 */
 	while(1)
 	{
-		/* ´òÓ¡Ïß³ÌµÄĞÅÏ¢ */
+		/* æ‰“å°çº¿ç¨‹çš„ä¿¡æ¯ */
 		rt_kprintf(thread_name);
 	}
 }
@@ -57,30 +57,30 @@ static const char *thread2_name = "Thread2 run \r\n";
 
 int main(void)
 {
-	    /* ÉèÖÃµ÷¶ÈÆ÷¹³×Ó */
+	    /* è®¾ç½®è°ƒåº¦å™¨é’©å­ */
     rt_scheduler_sethook(hook_of_scheduler);
 	
-	/* ´´½¨¶¯Ì¬Ïß³Ìthread1£¬ÓÅÏÈ¼¶Îª THREAD_PRIORIT-1 = 14 */
-    thread1 = rt_thread_create("thread1",          //Ïß³ÌÃû×Ö
-                            thread1_entry,         //Èë¿Úº¯Êı
-							(void *)thread1_name,  //Èë¿Úº¯Êı²ÎÊı
-                            THREAD_STACK_SIZE,     //Õ»´óĞ¡
-                            THREAD_PRIORITY-1,     //Ïß³ÌÓÅÏÈ¼¶
-				            THREAD_TIMESLICE);     //Ïß³ÌÊ±¼äÆ¬´óĞ¡
+	/* åˆ›å»ºåŠ¨æ€çº¿ç¨‹thread1ï¼Œä¼˜å…ˆçº§ä¸º THREAD_PRIORIT-1 = 14 */
+    thread1 = rt_thread_create("thread1",          //çº¿ç¨‹åå­—
+                            thread1_entry,         //å…¥å£å‡½æ•°
+							(void *)thread1_name,  //å…¥å£å‡½æ•°å‚æ•°
+                            THREAD_STACK_SIZE,     //æ ˆå¤§å°
+                            THREAD_PRIORITY-1,     //çº¿ç¨‹ä¼˜å…ˆçº§
+				            THREAD_TIMESLICE);     //çº¿ç¨‹æ—¶é—´ç‰‡å¤§å°
 
-    /* ÅĞ¶Ï´´½¨½á¹û,ÔÙÆô¶¯Ïß³Ì1 */
+    /* åˆ¤æ–­åˆ›å»ºç»“æœ,å†å¯åŠ¨çº¿ç¨‹1 */
     if (thread1 != RT_NULL)
         rt_thread_startup(thread1);				   
 
-	/* ´´½¨¶¯Ì¬Ïß³Ìthread2£¬ÓÅÏÈ¼¶Îª THREAD_PRIORIT = 15 */
-    thread2 = rt_thread_create("thread2",          //Ïß³ÌÃû×Ö
-                            thread2_entry,         //Èë¿Úº¯Êı
-							(void *)thread2_name,  //Èë¿Úº¯Êı²ÎÊı
-                            THREAD_STACK_SIZE,     //Õ»´óĞ¡
-                            THREAD_PRIORITY,       //Ïß³ÌÓÅÏÈ¼¶
-				            THREAD_TIMESLICE);     //Ïß³ÌÊ±¼äÆ¬´óĞ¡
+	/* åˆ›å»ºåŠ¨æ€çº¿ç¨‹thread2ï¼Œä¼˜å…ˆçº§ä¸º THREAD_PRIORIT = 15 */
+    thread2 = rt_thread_create("thread2",          //çº¿ç¨‹åå­—
+                            thread2_entry,         //å…¥å£å‡½æ•°
+							(void *)thread2_name,  //å…¥å£å‡½æ•°å‚æ•°
+                            THREAD_STACK_SIZE,     //æ ˆå¤§å°
+                            THREAD_PRIORITY,       //çº¿ç¨‹ä¼˜å…ˆçº§
+				            THREAD_TIMESLICE);     //çº¿ç¨‹æ—¶é—´ç‰‡å¤§å°
 
-    /* ÅĞ¶Ï´´½¨½á¹û,ÔÙÆô¶¯Ïß³Ì2 */
+    /* åˆ¤æ–­åˆ›å»ºç»“æœ,å†å¯åŠ¨çº¿ç¨‹2 */
     if (thread2 != RT_NULL)
         rt_thread_startup(thread2);		
 	
