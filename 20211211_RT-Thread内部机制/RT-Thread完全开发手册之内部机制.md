@@ -12,7 +12,7 @@
 这让你能够在日常开发中使用 RT-Thread 并解决疑难问题。
 12 月 18 号 RT-Thread 开发者大会即将在深圳举行，作为 RT-Thread 的合作伙伴，我们将在12月11号全天举行一场技术直播，讲解 RT-Thread 的内部机制。
 
-RT-Thread 的任务管理与调度、线程间通信(邮箱/消息队列/信号)、线程间同步(信号量/互  斥量/事件集)的方法，核心都是：
+RT-Thread 的线程管理与调度、线程间通信(邮箱/消息队列/信号)、线程间同步(信号量/互  斥量/事件集)的方法，核心都是：
 
 * 链表
 * 定时器
@@ -21,7 +21,7 @@ RT-Thread 的任务管理与调度、线程间通信(邮箱/消息队列/信号)
 
 
 
-## 1. RTOS 概念及任务的引入
+## 1. RTOS 概念及线程的引入
 
 ### 1.1 RTOS的概念
 
@@ -115,16 +115,16 @@ void main()
 
 #### 1.1.3 提出问题
 
-什么叫任务？回答这个问题之前，先想想怎么切换任务？怎么保存任务？
+什么叫线程？回答这个问题之前，先想想怎么切换线程？怎么保存线程？
 
-* 任务是函数吗？函数需要保存吗？函数在Flash上，不会被破坏，无需保存
+* 线程是函数吗？函数需要保存吗？函数在Flash上，不会被破坏，无需保存
 * 函数执行到了哪里？需要保存吗？需要保存
 * 函数里用到了全局变量，全局变量需要保存吗？全局变量在内存上，还能保存到哪里去？全局变量无需保存
 * 函数里用到了局部变量，局部变量需要保存吗？局部变量在栈里，也是在内存里，只要避免栈不被破坏即可，局部变量无需保存
-* 运算的中间值需要保存吗？中间值保存在哪里？在CPU寄存器里，另一个任务也要用到CPU寄存器，所以CPU寄存器需要保存
+* 运算的中间值需要保存吗？中间值保存在哪里？在CPU寄存器里，另一个线程也要用到CPU寄存器，所以CPU寄存器需要保存
 * 函数运行了哪里：它也是一个CPU寄存器，名为"PC"
 * 汇总：CPU寄存器需要保存！
-* 保存在哪里？保存在任务的栈里
+* 保存在哪里？保存在线程的栈里
 * 怎么理解CPU寄存器、怎么理解栈？
 
 
@@ -276,13 +276,13 @@ int main()
 
 
 
-### 1.4 什么叫任务？ 怎么保存任务？
+### 1.4 什么叫线程？ 怎么保存线程？
 
 现在可以回答这个问题了。
 
-什么叫任务：运行中的函数、被暂停运行的函数
+什么叫线程：运行中的函数、被暂停运行的函数
 
-怎么保存任务：把暂停瞬间的CPU寄存器值，保存进栈里。
+怎么保存线程：把暂停瞬间的CPU寄存器值，保存进栈里。
 
 
 
@@ -292,31 +292,197 @@ int main()
 
 
 
-## 2. 创建任务的函数
+## 2. 创建线程的函数
 
-
+![image-20211211075232633](pic/task/01_task_create_example.png)
 
 ### 2.1 参数解析
 
-
-
-### 2.2 内部细节
-
-
-
-## 3. 任务的调度机制(核心是链表与定时器)
+* 线程做什么？需要提供函数
+* 线程随时会别切换，哪些寄存器保存在哪里？需要提供栈：可以实现分配(比如使用数组)，也可以动态分配
+* 怎么记录这些信息：栈在哪里？需要有一个线程结构体
 
 
 
-### 3.1 使用链表来理解抢占
+#### 2.1.1 线程结构体
+
+rt_thread用来表示一个线程，它的重要成员如下：
+
+* thread->entry：函数指针
+* thread->parameter：函数参数
+* thread->stack_addr：栈的起始地址
+* thread->stack_size：栈大小
+* thread->sp：栈顶
+* thread->init_priority：初始优先级
+* thread->current_priority：当前优先级
+* thread->init_tick：一次能运行多少个tick
+* thread->remaining_tick：当次运行还剩多少个tick
+
+```c
+
+/**
+ * Thread structure
+ */
+struct rt_thread
+{
+    /* rt object */
+    char        name[RT_NAME_MAX];                      /**< the name of thread */
+    rt_uint8_t  type;                                   /**< type of object */
+    rt_uint8_t  flags;                                  /**< thread's flags */
+
+#ifdef RT_USING_MODULE
+    void       *module_id;                              /**< id of application module */
+#endif
+
+    rt_list_t   list;                                   /**< the object list */
+    rt_list_t   tlist;                                  /**< the thread list */
+
+    /* stack point and entry */
+    void       *sp;                                     /**< stack point */
+    void       *entry;                                  /**< entry */
+    void       *parameter;                              /**< parameter */
+    void       *stack_addr;                             /**< stack address */
+    rt_uint32_t stack_size;                             /**< stack size */
+
+    /* error code */
+    rt_err_t    error;                                  /**< error code */
+
+    rt_uint8_t  stat;                                   /**< thread status */
+
+    /* priority */
+    rt_uint8_t  current_priority;                       /**< current priority */
+    rt_uint8_t  init_priority;                          /**< initialized priority */
+#if RT_THREAD_PRIORITY_MAX > 32
+    rt_uint8_t  number;
+    rt_uint8_t  high_mask;
+#endif
+    rt_uint32_t number_mask;
+
+#if defined(RT_USING_EVENT)
+    /* thread event */
+    rt_uint32_t event_set;
+    rt_uint8_t  event_info;
+#endif
+
+#if defined(RT_USING_SIGNALS)
+    rt_sigset_t     sig_pending;                        /**< the pending signals */
+    rt_sigset_t     sig_mask;                           /**< the mask bits of signal */
+
+#ifndef RT_USING_SMP
+    void            *sig_ret;                           /**< the return stack pointer from signal */
+#endif
+    rt_sighandler_t *sig_vectors;                       /**< vectors of signal handler */
+    void            *si_list;                           /**< the signal infor list */
+#endif
+
+    rt_ubase_t  init_tick;                              /**< thread's initialized tick */
+    rt_ubase_t  remaining_tick;                         /**< remaining tick */
+
+    struct rt_timer thread_timer;                       /**< built-in thread timer */
+
+    void (*cleanup)(struct rt_thread *tid);             /**< cleanup function when thread exit */
+
+    /* light weight process if present */
+#ifdef RT_USING_LWP
+    void        *lwp;
+#endif
+
+    rt_uint32_t user_data;                             /**< private user data beyond this thread */
+};
+```
 
 
 
-### 3.2 使用定时器来理解时间片轮转
+### 2.2 创建线程的过程
+
+创建线程的过程，就是构造栈的过程。
+
+函数调用关系如下：
+
+```shell
+rt_thread_create
+		// 1. 分配线程结构体
+	    thread = (struct rt_thread *)rt_object_allocate(RT_Object_Class_Thread,
+                                                    name);
+                                                    
+		// 2. 分配栈
+		stack_start = (void *)RT_KERNEL_MALLOC(stack_size);
+		
+		// 3. 初始化栈，即构造栈的内容
+		_rt_thread_init
+			// 3.1 具体操作
+			thread->sp = (void *)rt_hw_stack_init
+
+```
+
+视频里分析这个函数：
+
+![image-20211211080503438](pic/task/02_stack_init.png)
 
 
 
-### 3.3 任务状态的切换(链表)
+## 3. 线程的调度机制(核心是链表与定时器)
+
+### 3.1 使用链表来管理线程
+
+有很多线程都想运行，优先级各不相同，怎么管理它们？
+
+```c
+rt_list_t rt_thread_priority_table[RT_THREAD_PRIORITY_MAX];
+```
+
+每个优先级，都有一个就绪链表：rt_thread_priority_table[优先级]，
+
+线程被创建后，要使用`rt_thread_startup()`来启动它，调用过程为：
+
+```c
+rt_thread_startup
+    rt_thread_resume(thread);
+		rt_schedule_insert_thread(thread);
+            /* insert thread to ready list */
+            rt_list_insert_before(&(rt_thread_priority_table[thread->current_priority]),
+                                  &(thread->tlist));			
+```
+
+
+
+### 3.2 使用链表来理解调度机制
+
+#### 3.2.1 第1个线程是谁？
+
+最高优先级的、ready list里的、第1个线程：
+
+![image-20211211081634409](pic/task/03_scheduler_start.png)
+
+
+
+#### 3.2.2 抢占
+
+最高优先级的、ready list里的、第1个线程：
+
+![image-20211211081823476](pic/task/04_rt_schedule.png)
+
+
+
+
+
+### 3.3 使用定时器和链表来理解时间片轮转
+
+当前任务还可以运行多少个tick？在thread->remaining_tick中记录；
+
+每发生一次tick中断，thread->remaining_tick减1；
+
+当thread->remaining_tick等于0时，要让出CPU：调用`rt_thread_yield()`
+
+![image-20211211082027452](pic/task/05_tick_inc.png)
+
+`rt_thread_yield()`就是把当前、用完时间的线程，放到就绪链表的最后：
+
+![image-20211211082346197](pic/task/06_yield.png)
+
+
+
+### 3.4 线程状态的切换(链表)
 
 
 
