@@ -1,5 +1,9 @@
 # RT-Thread完全开发手册之内部机制
 
+## 资料下载
+
+![image-20211211082918357](pic/pre/04_download.png)
+
 ## 课程介绍
 
 对于 RT-Thread 的掌握可以分为 3 个层次：
