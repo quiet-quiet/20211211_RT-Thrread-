@@ -476,7 +476,23 @@ rt_thread_startup
 
 
 
-### 3.3 使用定时器和链表来理解时间片轮转
+### 3.3 使用链表和Tick来理解时间片轮转
+
+FreeRTOS的任务轮转时：每个任务运行一个Tick。
+
+RT-Thread的线程轮转时：每个线程可以运行指定的Tick(创建线程时指定了时间片)：
+
+![image-20211211124800284](pic/task/07_init_tick.png)
+
+在线程结构体中会记录tick数值：它运行多少个Tick，才会让出CPU资源。
+
+创建线程时，会调用到函数`_rt_thread_init()`，里面会设置Tick参数：
+
+```c
+    /* tick init */
+    thread->init_tick      = tick;
+    thread->remaining_tick = tick;
+```
 
 当前任务还可以运行多少个tick？在thread->remaining_tick中记录；
 
@@ -490,19 +506,113 @@ rt_thread_startup
 
 ![image-20211211082346197](pic/task/06_yield.png)
 
+注意：
+
+* 如果有更高优先级线程，即使当前线程是时间片没用完，也会立刻被抢占
+* 当它被抢占后，再次运行时：继续运行完剩下的时间
 
 
-### 3.4 线程状态的切换(链表)
+
+
+### 3.5 线程状态的切换(链表+定时器)
+
+参考程序：`RT-Thread_06_taskdelay`
+
+#### 3.5.1 线程状态切换图
+
+![image-20211211130716642](pic/task/08_thread_status.png)
+
+#### 3.5.2 核心：链表和定时器
+
+每个线程内部都有一个定时器，它的作用非常大：所有的超时函数都依赖它。
+
+```c
+struct rt_thread
+{
+    ......
+    struct rt_timer thread_timer;                       /**< built-in thread timer */
+    ......
+}
+```
+
+
+
+以`rt_thread_mdelay(50)`为例，它会让当前线程挂起50ms，会先把50ms转换为Tick个数。
+
+也可以使用`rt_thread_delay(50)`，它会让当前线程挂起50个Tick。
+
+挂起过程：
+
+* 把当前线程从就绪链表中取出来
+* 设定定时器：
+  * 在创建线程时已经设置了超时函数
+    ![image-20211211133148800](pic/task/10_thread_timer_init.png)
+  * thread_timer->timeout_tick = rt_tick_get() + timer->init_tick;  // 当前Tick加上某个数值
+  * 把定时器放入链表: rt_timer_list[xxx]
+* 切换线程：rt_schedule
+
+被唤醒过程：
+
+* 系统每隔一定时间产生Tick中断，Tick中断函数会调用`rt_tick_increase()`
+  ![image-20211211132949941](pic/task/09_check_timer.png)
+
+* rt_timer_check功能
+
+  * 检查rt_timer_list[xxx]链表，找出超时的定时器，把它从链表中移除
+
+  * 调用定时器的超时函数：`t->timeout_func(t->parameter);`，对于线程自带的定时器，这个函数就是`rt_thread_timeout`
+
+    ![image-20211211133724706](pic/task/11_rt_thread_timeout.png)
+
+
 
 
 
 ## 4. 消息队列(queue)
 
+![](pic/queue/03_queue_detail.png)
+
 
 
 ### 4.1 核心是：链表和定时器
 
+有两个链表：
+
+* 写队列不成功而挂起
+* 读队列不成功而挂起
+
+![image-20211211134456898](pic/queue/01_queue_list.png)
+
 
 
 ### 4.2 操作示例
+
+参考程序：`RT-Thread_08_queue`
+
+#### 4.2.1 写队列
+
+调用过程：
+
+```c
+rt_mq_send_wait
+        /* 如果不成功：当前线程挂起, 并放入链表: mq->suspend_sender_thread */
+        rt_ipc_list_suspend(&(mq->suspend_sender_thread),
+                            thread,
+                            mq->parent.parent.flag);
+
+		/* 如果指定了超时时间: 最多等多久 
+		 * 设置、启动线程定时器
+		 */
+		rt_timer_start(&(thread->thread_timer));
+    
+```
+
+
+
+一个线程写队列时，如果队列已经满了，它会被挂起，何时被唤醒？
+
+* 超时：注意thread->errro等于"-RT_ETIMEOUT"
+  ![](pic/task/11_rt_thread_timeout.png)
+* 别的线程读队列: 注意thread->errro等于默认值
+  ![image-20211211135341056](pic/queue/02_mq_recv.png)
 
