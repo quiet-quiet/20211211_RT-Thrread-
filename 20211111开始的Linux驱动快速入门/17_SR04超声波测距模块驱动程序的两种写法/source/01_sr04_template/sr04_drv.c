@@ -26,6 +26,7 @@
 #include <linux/timer.h>
 #include <linux/workqueue.h>
 #include <asm/current.h>
+#include <linux/delay.h>
 
 static int major;
 static struct class *sr04_class;
@@ -44,16 +45,17 @@ static ssize_t sr04_drv_read (struct file *file, char __user *buf, size_t size, 
 	
 	local_irq_save(flags);	  // 关中断
 
-	/* 发送10us高电平    */
+	/* 发送10us高电平    , 测量距离 2cm-450cm */
 	gpiod_set_value(sr04_trig, 1);
 	udelay(15);
 	gpiod_set_value(sr04_trig, 0);
 	
 	
 	//使用udelay来延时判断引脚电平
-	while (!gpiod_get_value(sr04_echo) && timeout_us--)
+	while (!gpiod_get_value(sr04_echo) && timeout_us)
 	{
 		udelay(1); // 等待高电平
+		timeout_us--;
 	}
 	if (!timeout_us)
 	{
@@ -62,10 +64,11 @@ static ssize_t sr04_drv_read (struct file *file, char __user *buf, size_t size, 
 	}
 
 	timeout_us = 1000000;
-	while (gpiod_get_value(sr04_echo) && timeout_us--)
+	while (gpiod_get_value(sr04_echo) && timeout_us)
 	{ 
 		udelay(1); 
 		us++; // 累加时间
+		timeout_us--;
 	}  
 
 	if (!timeout_us)
@@ -98,7 +101,7 @@ static struct file_operations sr04_fops = {
 
 static irqreturn_t sr04_isr(int irq, void *dev_id)
 {
-	int val = gpiod_get_value(sr04_gpio);
+	int val = gpiod_get_value(sr04_echo);
 	/* 1. 记录数据 */
 	sr04_data = 0x80 | val;
 	printk("%s %s %d, val = 0x%x\n", __FILE__, __FUNCTION__, __LINE__, sr04_data);

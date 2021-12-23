@@ -10,13 +10,13 @@
 
 
 /*
- * ./sr501_test /dev/sr501
+ * ./sr04_test /dev/sr04
  *
  */
 int main(int argc, char **argv)
 {
 	int fd;
-	int val;
+	int us;
 
 	int i;
 	
@@ -40,10 +40,13 @@ int main(int argc, char **argv)
 
 	while (1)
 	{
-		if (read(fd, &val, 4) == 4)
-			printf("get button: 0x%x\n", val);
+		if (read(fd, &us, 4) == 4)
+		{
+			printf("get distance: %d us\n", us);  /* mm */
+			printf("get distance: %d mm\n", us*340/2/1000);  /* mm */
+		}
 		else
-			printf("get button: -1\n");
+			printf("get distance: -1\n");
 	}
 	
 	close(fd);
