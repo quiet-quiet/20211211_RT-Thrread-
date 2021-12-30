@@ -28,6 +28,7 @@
 #include <asm/current.h>
 #include <linux/delay.h>
 #include <linux/ktime.h>
+#include <linux/version.h>
 
 static int major;
 static struct class *dht11_class;
@@ -36,7 +37,7 @@ static struct gpio_desc *dht11_test_pin;
 static int irq;
 static int dht11_data = 0;  
 static wait_queue_head_t dht11_wq;
-static u64 dht11_edge_time[82];
+static u64 dht11_edge_time[100];
 static int dht11_edge_cnt = 0;
 
 
@@ -56,7 +57,7 @@ static void dht11_start(void)
 	gpiod_set_value(dht11_data_pin, 1);
 	udelay(40);	
 	gpiod_direction_input(dht11_data_pin);	
-	udelay(2);	
+	//udelay(2);	
 }
 
 static int dht11_wait_for_ready(void)
@@ -108,74 +109,110 @@ static int dht11_wait_for_ready(void)
 int dht11_parse_data(char *data)
 {
 	int i, j, m = 0;
-		
-	for (i = 0; i < 5; i++)
+	int offset = 0;
+
+	for (offset = 0; offset <= 2; offset ++)
 	{
-		data[i] = 0;
-		for (j = 0; j < 8; j++)
+		m = offset;
+		
+		for (i = 0; i < 5; i++)
 		{
-			data[i] <<= 1;
-			if (dht11_edge_time[m+1] - dht11_edge_time[m] >= 40000)
-				data[i] |= 1;
-			m += 2;	
+			data[i] = 0;
+			for (j = 0; j < 8; j++)
+			{
+				data[i] <<= 1;
+				if (dht11_edge_time[m+1] - dht11_edge_time[m] >= 40000)
+					data[i] |= 1;
+				m += 2;	
+			}
+		}
+
+		if (data[4] == data[0] + data[1] + data[2] + data[3])
+		{
+			return 0;
 		}
 	}
 
-	if (data[4] != data[0] + data[1] + data[2] + data[3])
-		return -1;
-	else
-		return 0;
-	
+	printk("%s %s line %d, dht11_edge_cnt = %d\n", __FILE__, __FUNCTION__, __LINE__, dht11_edge_cnt);
+	return -1;
 }
+	
+
+static irqreturn_t dht11_isr(int irq, void *dev_id)
+{
+	/* 1. 记录时间 */
+
+	//if (dht11_edge_cnt == 0)
+	//	gpiod_set_value(dht11_test_pin, 1);
+
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0))
+	dht11_edge_time[dht11_edge_cnt++] = ktime_get_boottime_ns();
+#else
+	dht11_edge_time[dht11_edge_cnt++] = ktime_get_boot_ns();
+#endif
+	if (dht11_edge_cnt >= 82)
+	{	
+		/* 2. 唤醒APP:去同一个链表把APP唤醒 */
+		dht11_data = 1;
+		wake_up(&dht11_wq);
+	}
+	
+	return IRQ_HANDLED; // IRQ_WAKE_THREAD;
+}
+
 
 
 /* 实现对应的open/read/write等函数，填入file_operations结构体                   */
 static ssize_t dht11_drv_read (struct file *file, char __user *buf, size_t size, loff_t *offset)
 {
-	unsigned long flags;
-	int i;
 	unsigned char data[5];
-	u64 pre, last;
 	int timeout;
+	int err;
 
 	if (size != 4)
 		return -EINVAL;
-	
+
+	//gpiod_set_value(dht11_test_pin, 0);
 
 	/* 1. 发送高脉冲启动DHT11 */
 	dht11_reset();
 	dht11_start();
 
-	/* 2. 等待DHT11就绪 */
-	if (dht11_wait_for_ready())
-	{
-		local_irq_restore(flags); // 恢复中断
-		printk("%s %s line %d\n", __FILE__, __FUNCTION__, __LINE__);
-		return -EAGAIN;
-	}
-
 	dht11_edge_cnt = 0;
 	dht11_data = 0;
 
-	request_irq(irq, dht11_isr, IRQF_TRIGGER_FALLING|IRQF_TRIGGER_RISING, "100ASK_DHT11", NULL);
+	err = request_irq(irq, dht11_isr, IRQF_TRIGGER_FALLING|IRQF_TRIGGER_RISING, "100ASK_DHT11", NULL);
+
+#if 0
+	/* 2. 等待DHT11就绪 */
+	if (dht11_wait_for_ready())
+	{
+		printk("%s %s line %d\n", __FILE__, __FUNCTION__, __LINE__);
+		dht11_reset();
+		return -EAGAIN;
+	}
+#endif
 
 	timeout = wait_event_timeout(dht11_wq, dht11_data, HZ);
 
-	dht11_reset();
 	free_irq(irq, NULL);
+	
+	dht11_reset();
 
+#if 0
 	if (!timeout)
 	{
+		printk("%s %s line %d, dht11_edge_cnt = %d\n", __FILE__, __FUNCTION__, __LINE__, dht11_edge_cnt);
 		return -ETIMEDOUT;
 	}
-
+#endif
 
 	if (!dht11_parse_data(data))
 	{
 		/* 5. copy_to_user */	
 		/* data[0]/data[1] : 湿度 */
 		/* data[2]/data[3] : 温度 */
-		copy_to_user(buf, data, 4);
+		err = copy_to_user(buf, data, 4);
 
 		return 4;
 	}
@@ -203,20 +240,6 @@ static struct file_operations dht11_fops = {
 };
 
 
-static irqreturn_t dht11_isr(int irq, void *dev_id)
-{
-	/* 1. 记录时间 */
-	dht11_edge_time[dht11_edge_cnt++] = ktime_get_boot_ns();
-	if (dht11_edge_cnt >= 80)
-	{	
-		/* 2. 唤醒APP:去同一个链表把APP唤醒 */
-		dht11_data = 1;
-		wake_up(&dht11_wq);
-	}
-	
-	return IRQ_HANDLED; // IRQ_WAKE_THREAD;
-}
-
 
 
 /* 1. 从platform_device获得GPIO
@@ -234,13 +257,14 @@ static int dht11_probe(struct platform_device *pdev)
 	}
 
 	irq = gpiod_to_irq(dht11_data_pin);
-	
+
+#if 0	
 	dht11_test_pin = gpiod_get(&pdev->dev, "test", GPIOD_OUT_HIGH);
 	if (IS_ERR(dht11_test_pin))
 	{
 		printk("%s %s line %d\n", __FILE__, __FUNCTION__, __LINE__);
 	}
-
+#endif
 	//irq = gpiod_to_irq(dht11_echo);
 	//request_irq(irq, dht11_isr, IRQF_TRIGGER_RISING|IRQF_TRIGGER_FALLING, "dht11", NULL);
 
@@ -256,7 +280,7 @@ static int dht11_remove(struct platform_device *pdev)
 	device_destroy(dht11_class, MKDEV(major, 0));
 //	free_irq(irq, NULL);
 	gpiod_put(dht11_data_pin);
-	gpiod_put(dht11_test_pin);
+//	gpiod_put(dht11_test_pin);
 
 	return 0;
 }
