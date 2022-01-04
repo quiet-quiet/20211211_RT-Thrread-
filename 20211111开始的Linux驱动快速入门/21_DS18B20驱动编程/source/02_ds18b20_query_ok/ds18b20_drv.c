@@ -122,7 +122,7 @@ static void ds18b20_write_byte(unsigned char data)
 		if (data & (1<<i))
 		{
 			/* 输出1 */
-			gpiod_set_value(ds18b20_data_pin, 0);
+			gpiod_direction_output(ds18b20_data_pin, 0);
 			ds18b20_delay_us(2);
 			
 			/* 设置为输入: 引脚默认为高 */
@@ -132,7 +132,7 @@ static void ds18b20_write_byte(unsigned char data)
 		else
 		{
 			/* 输出0 */
-			gpiod_set_value(ds18b20_data_pin, 0);
+			gpiod_direction_output(ds18b20_data_pin, 0);
 			ds18b20_delay_us(60);
 
 			/* 设置为输入: 引脚默认为高 */
@@ -149,7 +149,6 @@ unsigned char ds18b20_read_byte(void)
 
 	for (i = 0; i < 8; i++)
 	{
-		data <<= 1;
 		gpiod_direction_output(ds18b20_data_pin, 0);
 		ds18b20_delay_us(2);
 
@@ -159,7 +158,7 @@ unsigned char ds18b20_read_byte(void)
 		/* 7us之后读引脚 */
 		ds18b20_delay_us(7);
 		if (gpiod_get_value(ds18b20_data_pin))
-			data |= 1;
+			data |= (1<<i);
 
 		/* 读到数据后, 等待足够60us */
 		ds18b20_delay_us(60);				
@@ -198,6 +197,7 @@ static ssize_t ds18b20_drv_read (struct file *file, char __user *buf, size_t siz
 	/* 恢复到初始状态: 这个不能省略 */
 	gpiod_direction_output(ds18b20_data_pin, 1);
 	
+	set_current_state(TASK_INTERRUPTIBLE);
 	schedule_timeout(HZ); //转换需要时间，延时1s
 
 	//printk("%s %s line %d\n", __FILE__, __FUNCTION__, __LINE__);
