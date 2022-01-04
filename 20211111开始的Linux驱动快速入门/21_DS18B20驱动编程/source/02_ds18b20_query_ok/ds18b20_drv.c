@@ -32,12 +32,10 @@
 static int major;
 static struct class *ds18b20_class;
 static struct gpio_desc *ds18b20_data_pin;
-//static struct gpio_desc *ds18b20_test_pin;
 
 static int irq;
 static int ds18b20_data = 0;  
 static wait_queue_head_t ds18b20_wq;
-
 
 void ds18b20_delay_us(int us)
 {
@@ -64,37 +62,26 @@ void ds18b20_delay_us(int us)
 
 int ds18b20_wait_for_ack(void)
 {
-	int timeout_count = 1000000;
-	unsigned int val;
-
-	//gpiod_set_value(ds18b20_test_pin, 0);
+	int timeout_count = 500;
 
 	/* 如果是高电平,等待 */
 	while (gpiod_get_value(ds18b20_data_pin) && --timeout_count)
 	{
-		//udelay(1);
+		udelay(1);
 	}
-	//gpiod_set_value(ds18b20_test_pin, 1);
-	//printk("gpiod_get_value(ds18b20_data_pin) = %d\n", gpiod_get_value(ds18b20_data_pin));
 
 	if (!timeout_count)
-	{
-		printk("%s %s line %d, count %d\n", __FILE__, __FUNCTION__, __LINE__, 1000000 - timeout_count);
 		return -1;
-	}
 
 	/* 现在是低电平 */
 	timeout_count = 500;
 	while (!gpiod_get_value(ds18b20_data_pin) && --timeout_count)
 	{
-		//udelay(1);
+		udelay(1);
 	}
 
 	if (!timeout_count)
-	{
-		printk("%s %s line %d\n", __FILE__, __FUNCTION__, __LINE__);
 		return -1;
-	}
 
 	return 0;
 }
@@ -103,7 +90,7 @@ static int ds18b20_reset(void)
 {
 	int ret;
 	
-	gpiod_set_value(ds18b20_data_pin, 0);
+	gpiod_direction_output(ds18b20_data_pin, 0);
 	ds18b20_delay_us(480);  /* udelay不准确, 要用ktime */
 	
 	ret = gpiod_direction_input(ds18b20_data_pin);
@@ -178,7 +165,6 @@ static ssize_t ds18b20_drv_read (struct file *file, char __user *buf, size_t siz
 	if (size != 5)
 		return -EINVAL;
 
-	//gpiod_set_value(ds18b20_test_pin, 1);
 	local_irq_save(flags);	  // 关中断
 
 	if (ds18b20_reset())
@@ -186,30 +172,30 @@ static ssize_t ds18b20_drv_read (struct file *file, char __user *buf, size_t siz
 		gpiod_direction_output(ds18b20_data_pin, 1);
 		
 		local_irq_restore(flags); // 恢复中断
+		printk("%s %s line %d\n", __FILE__, __FUNCTION__, __LINE__);
 		return -ENODEV;
 	}
 
 	ds18b20_write_byte(0xcc); //忽略rom指令，直接使用功能指令
 	ds18b20_write_byte(0x44); //温度转换指令
 
+	/* 不能省略！ */
+	gpiod_direction_output(ds18b20_data_pin, 1);
+
 	local_irq_restore(flags); // 恢复中断
 
-	/* 恢复到初始状态: 这个不能省略 */
-	gpiod_direction_output(ds18b20_data_pin, 1);
-	
+	//转换需要时间，延时1s
 	set_current_state(TASK_INTERRUPTIBLE);
-	schedule_timeout(HZ); //转换需要时间，延时1s
-
-	//printk("%s %s line %d\n", __FILE__, __FUNCTION__, __LINE__);
+	schedule_timeout(HZ); 
 
 	local_irq_save(flags);	  // 关中断
 	if (ds18b20_reset())
 	{		
 		gpiod_direction_output(ds18b20_data_pin, 1);
 		local_irq_restore(flags); // 恢复中断
+		printk("%s %s line %d\n", __FILE__, __FUNCTION__, __LINE__);
 		return -ENODEV;
 	}
-
 	
 	ds18b20_write_byte(0xcc); //忽略rom指令，直接使用功能指令
 	ds18b20_write_byte(0xbe); //读暂存器指令
@@ -270,7 +256,6 @@ static int ds18b20_probe(struct platform_device *pdev)
 	printk("%s %s line %d\n", __FILE__, __FUNCTION__, __LINE__);
 	/* 1. 获得硬件信息 */
 	ds18b20_data_pin = gpiod_get(&pdev->dev, NULL, GPIOD_OUT_HIGH);
-	//ds18b20_test_pin = gpiod_get(&pdev->dev, "test", GPIOD_OUT_HIGH);
 	//irq = gpiod_to_irq(ds18b20_echo);
 	//request_irq(irq, ds18b20_isr, IRQF_TRIGGER_RISING|IRQF_TRIGGER_FALLING, "ds18b20", NULL);
 
@@ -285,7 +270,6 @@ static int ds18b20_remove(struct platform_device *pdev)
 	printk("%s %s line %d\n", __FILE__, __FUNCTION__, __LINE__);
 	device_destroy(ds18b20_class, MKDEV(major, 0));
 	gpiod_put(ds18b20_data_pin);
-	//gpiod_put(ds18b20_test_pin);
 	return 0;
 }
 
