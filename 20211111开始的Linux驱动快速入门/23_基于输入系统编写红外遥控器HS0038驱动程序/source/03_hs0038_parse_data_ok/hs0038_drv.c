@@ -132,7 +132,7 @@ int hs0038_parse_data(unsigned int *val)
 		}
 	}
 
-	/* 接收到了68次中断 */
+	/* 接收到了66次中断 */
 	m = 3;
 	if (hs0038_edge_cnt >= 68)
 	{
@@ -154,14 +154,14 @@ int hs0038_parse_data(unsigned int *val)
 		data[1] = ~data[1];
 		if (data[0] != data[1])
 		{
-			printk("%s %s line %d, 0x%02x:0x%02x:%02x\n", __FILE__, __FUNCTION__, __LINE__, data[0], data[1], ~data[1]);
+			printk("%s %s line %d, %x, %x, %x\n", __FILE__, __FUNCTION__, __LINE__, data[0], data[1], ~data[1]);
 			return -2;
 		}
 
 		data[3] = ~data[3];
 		if (data[2] != data[3])
 		{
-			printk("%s %s line %d\n", __FILE__, __FUNCTION__, __LINE__);
+			printk("%s %s line %d, %x, %x, %x\n", __FILE__, __FUNCTION__, __LINE__, data[2], data[3], ~data[3]);
 			return -2;
 		}
 
@@ -193,7 +193,7 @@ static irqreturn_t hs0038_isr(int irq, void *dev_id)
 	
 	if (hs0038_edge_cnt >= 2)
 	{
-		if (hs0038_edge_time[hs0038_edge_cnt-1] - hs0038_edge_time[hs0038_edge_cnt-2] > 60000000)
+		if (hs0038_edge_time[hs0038_edge_cnt-1] - hs0038_edge_time[hs0038_edge_cnt-2] > 30000000)
 		{
 			/* 超时 */
 			hs0038_edge_time[0] = hs0038_edge_time[hs0038_edge_cnt-1];
