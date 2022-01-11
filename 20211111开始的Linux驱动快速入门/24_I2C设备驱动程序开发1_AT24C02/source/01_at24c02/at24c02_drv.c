@@ -29,6 +29,11 @@ static const struct of_device_id at24c02_of_match[] = {
 	{}
 };
 
+static const struct i2c_device_id at24c02_ids[] = {
+	{ "xxxxyyy",	(kernel_ulong_t)NULL },
+	{ /* END OF LIST */ }
+};
+
 static struct i2c_driver at24c02_drv = {
 	.driver = {
 		.name = "my24c02",
@@ -36,11 +41,15 @@ static struct i2c_driver at24c02_drv = {
 	},
 	.probe = at24c02_probe,
 	.remove = at24c02_remove,
+	.id_table = at24c02_ids,
 };
 
 static int at24c02_init(void)
 {
-	return i2c_add_driver(&at24c02_drv);
+	int err;
+	err = i2c_add_driver(&at24c02_drv);
+	printk("%s %s %d, err = %d\n", __FILE__, __FUNCTION__, __LINE__, err);
+	return err;
 }
 
 static void at24c02_exit(void)
