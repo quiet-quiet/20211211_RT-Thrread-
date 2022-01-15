@@ -687,7 +687,65 @@ xQueueSendToBack
 
 
 
-### 8.1 核心: 
+### 8.1 核心: 通知状态、通知值
+
+#### 8.1.1 通知状态
+
+一个任务的"通知状态"有三种：
+
+* taskNOT_WAITING_NOTIFICATION：任务没有在等待通知
+* taskWAITING_NOTIFICATION：任务在等待通知
+* taskNOTIFICATION_RECEIVED：任务接收到了通知，也被称为 pending(有数据了，待处理)  
+
+
+
+一个任务想等待别人发来通知，可以调用`ulTaskNotifyTake  `或`xTaskNotifyWait  `：
+
+* 可能别人早就发来通知："通知状态"为taskNOTIFICATION_RECEIVED，那么函数立刻返回
+* 可能别人还没发来通知：这些函数把"通知状态"从taskNOT_WAITING_NOTIFICATION改为taskWAITING_NOTIFICATION，然后休眠
+
+
+
+别的任务可以使用`xTaskNotifyGive`或`xTaskNotify `给某个任务发通知：
+
+* 会马上唤醒对方
+* 无条件唤醒对方，不管对方期待什么数据
+
+
+
+#### 8.1.2 通知值
+
+只是一个整数，调用`xTaskNotifyGive`或`xTaskNotify `时，传入不同的参数，可以去设置这个数值：
+
+* 不改变它的数值，只想唤醒任务
+* 增加1
+* 设置为某个数
+
+
+
+### 8.2 代码分析
+
+
+
+
+
+## 9. 定时器
+
+
+
+
+
+## 10. 中断
+
+
+
+## 11. 临界资源访问方法
+
+
+
+
+
+
 
 
 
