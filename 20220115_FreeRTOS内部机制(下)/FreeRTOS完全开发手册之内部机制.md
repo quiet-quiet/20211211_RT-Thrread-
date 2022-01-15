@@ -737,9 +737,37 @@ xQueueSendToBack
 
 ## 10. 中断
 
+### 10.1 两套API
+
+
+
+### 10.2 两类中断
+
+
+
+### 10.3 优先级
+
 
 
 ## 11. 临界资源访问方法
+
+```c
+taskENTER_CRITICAL();
+
+/* 可以避免其他任务、ISR来破坏 */
+
+taskEXIT_CRITICAL();
+
+-----------------------------------------
+
+vTaskSuspendAll();
+
+/* 可以避免其他任务来破坏 */
+
+( void ) xTaskResumeAll();
+```
+
+
 
 
 
