@@ -600,6 +600,8 @@ xQueueSendToBack
 
 ## 7. 事件组(event group)
 
+示例程序：`FreeRTOS_20_event_group_wait_multi_events`
+
 学校组织秋游，组长在等待：
 
 * 张三：我到了
@@ -636,9 +638,56 @@ xQueueSendToBack
 
 #### 7.1.2 位操作
 
+* 设置位：
+  ![image-20220115130744356](pic/evnet_group/04_set_bits.png)
+
+
+
+* 等待位
+  ![image-20220115130955806](pic/evnet_group/05_wait_bits.png)
+
 
 
 #### 7.1.3 链表
+
+* 设置位后，会唤醒"所有符合条件"的任务
+  ![image-20220115133147523](pic/evnet_group/06_wakeup_task_for_event_group.png)
+* 等待位的时候，条件不满足则会休眠
+  ![image-20220115132918706](pic/evnet_group/07_block_for_event_group.png)
+
+
+
+### 7.2 示例代码
+
+示例程序：`FreeRTOS_20_event_group_wait_multi_events`
+
+
+
+## 8. 任务通知(Task Notification)
+
+示例程序：`FreeRTOS_23_tasknotify_tansfer_value`
+
+
+
+![image-20220115133310665](pic/tasknotification/01_block.png)
+
+
+
+使用队列、信号量、互斥量、事件组等机制时，步骤都是这样的：
+
+* 创建对象
+* 写/Give
+* 读/Take
+
+
+
+对于任务通知，不需要"创建对象"，因为要操作的对象就在TCB里：
+
+![image-20220115133807283](pic/tasknotification/02_tasknotify_in_tcb.png)
+
+
+
+### 8.1 核心: 
 
 
 
