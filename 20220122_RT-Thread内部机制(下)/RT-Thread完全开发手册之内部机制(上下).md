@@ -1032,9 +1032,9 @@ rt_err_t rt_event_recv(rt_event_t   event,
 
 
 
-## 9. 信号
+## 9. 信号(signal)
 
-信号，不是信号量。
+信号，不是信号量(semaphore)。
 
 这不是同一个东西。
 
@@ -1073,7 +1073,8 @@ rt_err_t rt_event_recv(rt_event_t   event,
 * 要安装信号处理函数，相当于给硬件中断提供处理函数
 
   ```c
-  	/* 安装信号,自定义处理函数 */
+  
+      /* thread1: 安装信号,自定义处理函数 */
   	rt_signal_install(SIGUSR1, thread1_signal_handler);
   ```
 
@@ -1082,7 +1083,7 @@ rt_err_t rt_event_recv(rt_event_t   event,
 * 要使能信号，相当于使能硬件中断
 
   ```c
-  	/* 解除阻塞 */
+  	/* thread1: 解除屏蔽 */
   	rt_signal_unmask(SIGUSR1);
   ```
 
@@ -1139,7 +1140,7 @@ rt_thread_kill
 
 
 
-#### 9.2.3 给就绪态的任务发信号
+#### 9.2.3 给就绪态的线程发信号
 
 这种情况最复杂。
 
