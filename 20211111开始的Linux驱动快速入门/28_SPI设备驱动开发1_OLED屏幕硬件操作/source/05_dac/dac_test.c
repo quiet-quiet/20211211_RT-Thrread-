@@ -7,7 +7,7 @@
 #include <unistd.h>
 
 /*
- * dac_test /dev/mydac
+ * dac_test /dev/mydac <val>
  */
 
 int main(int argc, char **argv)
@@ -16,9 +16,9 @@ int main(int argc, char **argv)
 	int buf[2];
 	unsigned short dac_val = 0;
 
-	if (argc != 2)
+	if (argc != 3)
 	{
-		printf("Usage: %s <dev>\n", argv[0]);
+		printf("Usage: %s <dev> <val>\n", argv[0]);
 		return -1;
 	}
 	
@@ -29,10 +29,12 @@ int main(int argc, char **argv)
 		return -1;
 	}
 
-	while (1)
+	dac_val = strtoul(argv[2], NULL, 0);
+
+	//while (1)
 	{
 		write(fd, &dac_val, 2);
-		dac_val += 50;
+	//	dac_val += 50;
 	}
 	
 	return 0;

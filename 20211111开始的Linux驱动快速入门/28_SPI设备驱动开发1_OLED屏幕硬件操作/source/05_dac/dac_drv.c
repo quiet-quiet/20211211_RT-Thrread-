@@ -29,7 +29,8 @@ static 	ssize_t dac_write(struct file *file, const char __user *buf, size_t size
 	copy_from_user(&val, buf, 2);
 
 	//val = 0x554;
-	val = val & 0xFFC; /* DAC数据格式: 高4位、低2位为0 */
+	val <<= 2;
+	val = val & 0x0fff; /* DAC数据格式: 高4位、低2位为0 */
 
 	ker_buf[0] = val >> 8;
 	ker_buf[1] = val;
@@ -38,7 +39,7 @@ static 	ssize_t dac_write(struct file *file, const char __user *buf, size_t size
 
 	//spi_write(dac_dev, &val, 2);
 	
-	printk("dac_write err = %d, val = 0x%x, %d, ker_buf[0] = 0x%x, ker_buf[1] = 0x%x\n", err, val, val, ker_buf[0], ker_buf[1]);
+	//printk("dac_write err = %d, val = 0x%x, %d, ker_buf[0] = 0x%x, ker_buf[1] = 0x%x\n", err, val, val, ker_buf[0], ker_buf[1]);
 
 	return 2;
 }
