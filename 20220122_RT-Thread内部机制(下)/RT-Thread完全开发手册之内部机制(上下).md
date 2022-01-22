@@ -920,13 +920,125 @@ rt_sem_take(rt_sem_t sem, rt_int32_t time)
 
 
 
-## 8. 信号
+
+
+## 8. 事件组(event group)
+
+队列：用来传递数据，大小不限
+
+邮箱：用来传递数据，数据是一个整数
+
+信号量：表示资源数量
+
+互斥量：实现互斥操作，跟信号量的主要区别在于实现了优先级继承
+
+事件组：实现"等待多个事件"
+
+适应场景：
+
+学校组织秋游，组长在等待：
+
+* 张三：我到了
+* 李四：我到了
+* 王五：我到了
+* 组长说：好，大家都到齐了，出发！
+
+秋游回来第二天就要提交一篇心得报告，组长在焦急等待：张三、李四、王五谁先写好就交谁的。
+
+在这个日常生活场景中：
+
+* 出发：要等待这3个人都到齐，他们是"与"的关系
+* 交报告：只需等待这3人中的任何一个，他们是"或"的关系
+
+
+
+事件组：
+
+![image-20220122121924963](pic/event_groutp/02_event_group.png)
+
+
+
+### 8.1 核心：链表、定时器、事件组合
+
+#### 8.1.1 rt_event结构体
+
+rt_event结构体里表示：当前发生了哪些事件。
+
+![image-20220122121612686](pic/event_groutp/01_struct.png)
+
+#### 8.1.2 rt_thread结构体
+
+每个线程都有一个rt_thread结构体，里面表明了：
+
+* 它期待哪些事件
+* 它是期待这些事件的：所有？任意一个？
+
+![image-20220122123503533](pic/event_groutp/03_event_in_thread.png)
+
+
+
+### 8.2 操作示例
+
+示例程序：`RT-Thread_15_event_group_wait_multi_events`
+
+#### 8.2.1 创建事件组
+
+![image-20220122122727703](pic/event_groutp/04_event_create.png)
+
+
+
+
+
+#### 8.2.2 发出事件
+
+**注意**：发出事件时试图唤醒**所有**符合条件的线程。写队列、写邮箱、释放信号量、释放互斥量时，都只会唤醒**一个**线程。
+
+调用关系如下：
+
+```c
+rt_event_send(rt_event_t event, rt_uint32_t set)
+    /* disable interrupt */
+    level = rt_hw_interrupt_disable();
+
+    /* set event */
+    event->set |= set;
+    /* 更复杂的调用关系看下图: */
+```
+
+![image-20220122123219100](pic/event_groutp/05_rt_event_send.png)
+
+
+
+
+
+#### 8.2.3 等待事件
+
+rt_event_recv函数：
+
+* 期待的事件未发生：可以直接返回，也可以等待
+  * 如果要等待的话，等待的细节记录在rt_thread结构体里
+* 期待的事件发生了：
+  * 根据option决定是否清除事件组
+
+```c
+rt_err_t rt_event_recv(rt_event_t   event,
+                       rt_uint32_t  set,
+                       rt_uint8_t   option,
+                       rt_int32_t   timeout,
+                       rt_uint32_t *recved);
+```
+
+
+
+
+
+## 9. 信号
 
 信号，不是信号量。
 
 这不是同一个东西。
 
-### 8.1 妈妈怎么知道孩子醒了
+### 9.1 妈妈怎么知道孩子醒了
 
 ![image-20220122083826518](pic/signal/01_mom.png)
 
@@ -952,7 +1064,228 @@ rt_sem_take(rt_sem_t sem, rt_int32_t time)
 
 
 
-### 8.2 信号处理流程
+### 9.2 信号处理流程
 
 示例程序：`RT-Thread_11_signals`
+
+信号就是线程的"软件中断"，跟"硬件中断"类似：
+
+* 要安装信号处理函数，相当于给硬件中断提供处理函数
+
+  ```c
+  	/* 安装信号,自定义处理函数 */
+  	rt_signal_install(SIGUSR1, thread1_signal_handler);
+  ```
+
+  
+
+* 要使能信号，相当于使能硬件中断
+
+  ```c
+  	/* 解除阻塞 */
+  	rt_signal_unmask(SIGUSR1);
+  ```
+
+  
+
+* 发出信号，相当于触发硬件中断
+
+  ```c
+      rt_thread_kill(thread1, SIGUSR1); //向线程1发送信号SIGUSR1
+  ```
+
+
+
+#### 9.2.1 给自己发信号
+
+函数调用过程：
+
+```c
+rt_thread_kill
+    _signal_deliver
+    	rt_thread_handle_sig(RT_TRUE);
+			handler = tid->sig_vectors[signo];
+			if (handler) handler(signo);
+```
+
+
+
+![image-20220122124447228](pic/event_groutp/06_send_signal_to_myself.png)
+
+
+
+
+
+#### 9.2.2 给阻塞态的线程发信号
+
+会唤醒这个阻塞态的线程，这个线程运行时先处理信号。
+
+发信号：
+
+```
+rt_thread_kill
+    _signal_deliver
+```
+
+![image-20220122125134648](pic/event_groutp/07_send_signal_to_blocked_thread.png)
+
+
+
+线程被唤醒后：
+
+![image-20220122125450874](pic/event_groutp/08_rt_schedule.png)
+
+
+
+
+
+#### 9.2.3 给就绪态的任务发信号
+
+这种情况最复杂。
+
+假设线程A给线程B发信号，线程B的优先级比较低：
+
+* 现在是线程A在运行，线程B的运行状态保存在线程B的栈里：比栈里PC值等于xxx，表示线程B继续运行时从xxx运行
+* 即使线程B收到了信号，它也不能马上执行信号处理函数
+* 怎样保证：线程B能运行时，先运行信号处理函数呢？
+
+**重点**：线程A发信号给线程B时，如果线程B是就绪态，就**修改线程B**的栈，把栈里PC值改为信号处理函数。
+
+函数调用关系：
+
+```c
+rt_thread_kill
+    _signal_deliver
+```
+
+![image-20220122130336688](pic/event_groutp/09_send_signal_to_running_task.png)
+
+
+
+当线程B再次运行时，先运行`_signal_entry`函数：
+
+![image-20220122130650138](pic/event_groutp/10_signal_entry.png)
+
+
+
+
+
+## 10. 引脚驱动程序
+
+参考文档：`https://www.rt-thread.org/document/site/#/rt-thread-version/rt-thread-standard/programming-manual/device/device`
+
+参考代码：
+
+```shell
+rt-thread-v3.1.5\bsp\stm32\libraries\HAL_Drivers\drv_gpio.c
+rt-thread-v3.1.5\components\drivers\misc\pin.c
+```
+
+
+
+
+
+### 10.1 驱动框架
+
+
+RT-Thread中，所有的设备驱动都使用一个结构体`rt_device`来表示:
+
+![image-20220122133813112](pic/event_groutp/12_rt_device.png)
+
+
+
+
+
+这些结构体都保存在一个链表中：
+
+![image-20220122134314026](pic/event_groutp/11_rt_object_container.png)
+
+
+
+要去使用这个驱动，就是先在上述链表里使用名字找到对应的rt_device结构体，然后调用里面的init/open/read/write/control/close等函数。
+
+* 找到：rt_deivce_find
+* 操作：如下图
+
+![image-20220122134744865](pic/event_groutp/13_rt_dev_opration.png)
+
+示例代码：`rt-thread-v3.1.5\examples\test\device_test.c`
+
+```c
+rt_device_t device = RT_NULL;
+
+// step 1:find device
+device = rt_device_find(device_name);
+
+// step 2:init device
+if (!(device->flag & RT_DEVICE_FLAG_ACTIVATED))
+{
+    rt_err_t result;
+    result = rt_device_init(device);
+    if (result != RT_EOK)
+    {
+        rt_kprintf("To initialize device:%s failed. The error code is %d\r\n",
+                   device->parent.name, result);
+        return result;
+    }
+    else
+    {
+        device->flag |= RT_DEVICE_FLAG_ACTIVATED;
+    }
+}
+
+// open
+result = rt_device_open(device,RT_DEVICE_FLAG_RDWR);
+
+// control
+result = rt_device_control(device,
+                           RT_DEVICE_CTRL_BLK_GETGEOME,
+                           &geometry);
+
+// read/write
+i = rt_device_read(device, 0, read_buffer, 1);
+i = rt_device_write(device, sector_no, write_buffer,1);
+
+```
+
+
+
+
+### 10.2 注册pin驱动
+
+```c
+    return rt_device_pin_register("pin", &_stm32_pin_ops, RT_NULL);
+```
+
+
+
+### 10.3 使用过程
+
+
+
+
+
+## 11. 按键驱动程序
+
+
+
+
+
+## 12. LCD驱动程序
+
+
+
+
+
+## 13. I2C驱动程序
+
+
+
+
+
+## 14. SPI驱动程序
+
+
+
+
 
