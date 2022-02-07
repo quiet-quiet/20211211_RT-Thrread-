@@ -15,6 +15,6 @@
 
 ## 2. 现场编程
 
+配置内核，把下列配置项去掉：
 
-
-![image-20220125212414098](C:/Users/weidongshan/AppData/Roaming/Typora/typora-user-images/image-20220125212414098.png)
+![image-20220125212414098](pic/01_disable_framebuffer_console.png)

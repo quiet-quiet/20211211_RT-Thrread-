@@ -16,6 +16,8 @@
 #include <linux/gfp.h>
 
 #include <linux/platform_device.h>
+#include <linux/mod_devicetable.h>
+
 
 #define LED_MAX_CNT 10
 
@@ -87,10 +89,12 @@ static int led_probe(struct platform_device *pdev)
 	/* 记录引脚 */
 	minor = g_ledcnt;
 	leds_desc[minor].pin = res->start;
+	leds_desc[minor].minor = minor;
 
 	/* 7.2 辅助信息 */
 	/* 创建设备节点 */
 	device_create(led_class, NULL, MKDEV(major, minor), NULL, "100ask_led%d", minor); /* /dev/100ask_led0,1,... */
+	
 	platform_set_drvdata(pdev, &leds_desc[minor]);
 	
 	g_ledcnt++;
@@ -108,6 +112,14 @@ static int led_remove(struct platform_device *pdev)
     return 0;
 }
 
+static const struct platform_device_id led_id_table[] = {
+	{"100ask_led",   1},
+	{"100ask_led_3", 2},
+	{"100ask_led_4", 3},
+	{ },
+};
+
+
 /* A. 实现platform_driver  */
 static struct platform_driver led_driver = {
     .probe      = led_probe,
@@ -115,11 +127,12 @@ static struct platform_driver led_driver = {
     .driver     = {
         .name   = "100ask_led",
     },
+    .id_table = led_id_table,
 };
 
 
 
-/* 4. 把file_operations结构体告诉内核：注册驱动程序                                */
+/* 4. 把file_operations结构体告诉内核：注册驱动程序register_chrdev                                */
 /* 5. 谁来注册驱动程序啊？得有一个入口函数：安装驱动程序时，就会去调用这个入口函数 */
 static int __init led_init(void)
 {

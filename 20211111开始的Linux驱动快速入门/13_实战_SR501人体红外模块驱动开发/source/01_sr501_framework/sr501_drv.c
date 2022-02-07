@@ -65,14 +65,10 @@ static irqreturn_t sr501_isr(int irq, void *dev_id)
  */
 static int sr501_probe(struct platform_device *pdev)
 {
-	printk("%s %s line %d\n", __FILE__, __FUNCTION__, __LINE__);
-	return 0;
 }
 
 static int sr501_remove(struct platform_device *pdev)
 {
-	printk("%s %s line %d\n", __FILE__, __FUNCTION__, __LINE__);
-	return 0;
 }
 
 

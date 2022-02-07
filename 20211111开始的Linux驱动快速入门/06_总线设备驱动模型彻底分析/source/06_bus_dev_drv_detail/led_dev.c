@@ -19,7 +19,7 @@
 
 static struct resource resources[] = {
     {
-            .start = (3<<8)|(1),
+            .start = (3<<8)|(1),			
             .flags = IORESOURCE_IRQ,
     },
 };
