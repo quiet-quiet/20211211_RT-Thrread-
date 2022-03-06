@@ -48,7 +48,7 @@ RTOS的学习我们分为3个层次：
   git clone https://e.coding.net/weidongshan/livestream/doc_and_source_for_livestream.git
   ```
 
-  
+  ![image-20220306093411301](pic/pre/04_download.png)
 
 
 
