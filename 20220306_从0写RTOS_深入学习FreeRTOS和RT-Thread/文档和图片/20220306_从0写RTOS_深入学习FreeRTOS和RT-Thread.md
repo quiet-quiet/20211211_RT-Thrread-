@@ -40,6 +40,10 @@ RTOS的学习我们分为3个层次：
 
 ### 1.3 资料下载
 
+* 百问网www.100ask.net首页点击"资料下载"，可以看到：
+
+  ![image-20220306094035338](pic/pre/05_100ask.png)
+
 * GIT简明教程(不会使用GIT的同学请看)：http://download.100ask.org/tools/Software/git/how_to_use_git.html
 
 * GIT仓库：
