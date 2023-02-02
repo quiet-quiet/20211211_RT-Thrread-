@@ -27,6 +27,7 @@ GIT使用说明：https://download.100ask.org/tools/Software/git/how_to_use_git.
 * 20220122_RT-Thread内部机制(下)
 * 20220306\_从0写RTOS\_深入学习FreeRTOS和RT-Thread
 * 20220901_C语言的本质
+* 20221014_RISC-V调试绝招
 
 
 
