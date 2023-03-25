@@ -56,3 +56,51 @@ crazyflie-CRTP解析：https://www.ngui.cc/51cto/show-724815.html?action=onClick
 
 ### 1.4 示例: 使用UART传输数据包
 
+先发送0x55, 再发生数据包本身
+
+
+
+### 1.5 添加CRTP基本功能
+
+#### 1.5.1 初始化
+
+* 链路层初始化
+
+  ```shell
+  uartlinkInit();
+   crtpSetLink(uartlinkGetLink());
+  ```
+
+  
+
+* 创建底层任务：crtpInit
+
+  ![image-20230325185248127](pic/04_crtpinit.png)
+
+  
+
+
+
+* 创建crtpSrv：就可以实现ping功能
+  ![image-20230325185736746](pic/05_crtpserviceinit.png)
+
+
+
+#### 1.5.2 移植代码
+
+
+
+#### 1.5.3 上机测试
+
+使用串口工具给开发发送PING包：
+
+* size：7
+* header：0xF0
+  * port：CRTP_PORT_LINK，0x0F
+  * channel：linkEcho，0x00
+* data：100ask，7个字符(0x31 0x30 0x30 0x61 0x73 0x6B 0x00)
+
+```shell
+55 07 F0 31 30 30 61 73 6B 00
+```
+
