@@ -58,7 +58,9 @@ crazyflie-CRTP解析：https://www.ngui.cc/51cto/show-724815.html?action=onClick
 
 先发送0x55, 再发生数据包本身
 
+源码：
 
+![image-20230401204127426](pic/09_uartlink.png)
 
 ### 1.5 添加CRTP基本功能
 
@@ -88,7 +90,9 @@ crazyflie-CRTP解析：https://www.ngui.cc/51cto/show-724815.html?action=onClick
 
 #### 1.5.2 移植代码
 
+源码：
 
+![image-20230401204041971](pic/08_crtp_basic.png)
 
 #### 1.5.3 上机测试
 
@@ -103,4 +107,67 @@ crazyflie-CRTP解析：https://www.ngui.cc/51cto/show-724815.html?action=onClick
 ```shell
 55 07 F0 31 30 30 61 73 6B 00
 ```
+
+
+
+第1个问题：堆不够用导致队列创建失败。
+
+解决：
+
+![image-20230401194850677](pic/06_heap.png)
+
+
+
+## 2. 新的数据包
+
+源码：
+
+![image-20230401203947667](pic/07_ledservice.png)
+
+### 2.1 定义新的port/channel
+
+PORT:  CRTP_PORT_LED     		 = 0x0E,
+
+Channel：
+
+```shell
+typedef enum {
+  ledSet   = 0x00,
+  ledGet   = 0x01,
+} LinkNbr;
+```
+
+数据格式：
+
+```shell
+控制LED状态: data[0]表示哪个LED、data[1]表示什么状态(1-亮, 0-灭)
+读取LED状态: 
+发来数据包：data[0]表示哪个LED
+返回数据包：data[0]表示哪个LED、data[1]表示状态(1-亮, 0-灭)
+```
+
+
+
+
+
+### 2.2 增加处理函数
+
+
+
+### 2.3 上机测试
+
+控制LED：发包
+
+```shell
+点亮 55 02 e0 00 01
+熄灭 55 02 e0 00 00
+```
+
+读取LED状态: 发包
+
+```shell
+55 01 e1 00
+```
+
+
 
