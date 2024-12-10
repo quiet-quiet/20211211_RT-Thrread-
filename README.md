@@ -30,6 +30,10 @@ GIT使用说明：https://download.100ask.org/tools/Software/git/how_to_use_git.
 * 20221014_RISC-V调试绝招
 * 20230311_CRTP协议移植(使用串口传输数据包)
 * 20230805_在rt-thread上从0实现一个文件系统
+* 20231118_使用RT-Thread_Studio十分钟实现智能家居
+* 20240330_FreeRTOS下UART的封装源码
+* 20240629_更好的单片机程序设计
+* 20241208_Keil调试技术
 
 
 
