@@ -34,6 +34,7 @@ GIT使用说明：https://download.100ask.org/tools/Software/git/how_to_use_git.
 * 20240330_FreeRTOS下UART的封装源码
 * 20240629_更好的单片机程序设计
 * 20241208_Keil调试技术
+* 20250614_FreeRTOS下WIFI模块的socket封装
 
 
 
